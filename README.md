@@ -1,12 +1,19 @@
-# VectorLens
+<h1 align="center">VectorLens</h1>
 
-> **See *why* your RAG hallucinates** — token-level attribution in 30 seconds, zero config, no cloud.
+<p align="center"><em>See <strong>why</strong> your RAG hallucinates — token-level attribution in 30 seconds, zero config, no cloud.</em></p>
 
-[![PyPI version](https://img.shields.io/pypi/v/vectorlens.svg)](https://pypi.org/project/vectorlens/)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
-[![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Tests](https://github.com/Gustav-Proxi/vectorlens/actions/workflows/tests.yml/badge.svg)](https://github.com/Gustav-Proxi/vectorlens/actions)
-[![PyPI Downloads](https://img.shields.io/pypi/dm/vectorlens.svg)](https://pypi.org/project/vectorlens/)
+<p align="center">
+  <a href="https://pypi.org/project/vectorlens/"><img src="https://img.shields.io/pypi/v/vectorlens.svg?style=flat-square&logo=pypi&logoColor=white&color=58A6FF" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/vectorlens/"><img src="https://img.shields.io/pypi/dm/vectorlens.svg?style=flat-square&color=7C3AED" alt="PyPI Downloads"></a>
+  <img src="https://img.shields.io/badge/python-3.11+-58A6FF?style=flat-square&logo=python&logoColor=white" alt="Python 3.11+">
+  <a href="https://github.com/Gustav-Proxi/vectorlens/actions/workflows/tests.yml"><img src="https://img.shields.io/github/actions/workflow/status/Gustav-Proxi/vectorlens/tests.yml?style=flat-square&label=tests&logo=github" alt="Tests"></a>
+</p>
+
+<p align="center">
+  <a href="#the-problem">Problem</a> · <a href="#installation">Install</a> · <a href="#quickstart">Quickstart</a> · <a href="#supported-integrations">Integrations</a> · <a href="#dashboard-tour">Dashboard</a> · <a href="#api-reference">API</a> · <a href="#roadmap">Roadmap</a>
+</p>
+
+---
 
 When your RAG pipeline hallucinates, you're left guessing. Which chunk caused it? Did the retriever fail? Did the LLM ignore the context? VectorLens answers these questions in real-time with a local dashboard — no signup, no data leaving your machine.
 
@@ -49,32 +56,16 @@ response = client.chat.completions.create(model="gpt-4o", messages=[...])
 
 ## How It Works
 
-```
-Your RAG code (unchanged)
-    │
-    ▼
-[VectorLens Interceptors]─────────────┐
- OpenAI │ Anthropic │ Gemini │       │
- ChromaDB │ Pinecone │ FAISS │       │
- pgvector │ LangChain │ ...         │
-    │                              │
-    ▼                              │
-[Session Bus]                       │
- In-process event stream            │
- (no external services)             │
-    │                              │
-    ▼                              │
-[Attribution Pipeline]              │
- 1. Detect hallucinated sentences  │
- 2. Score chunk contributions      │
- 3. Compute overall groundedness   │
-    │                              │
-    ▼                              │
-[FastAPI Server] ◄─────────────────┘
-    │
-    ▼
-[React Dashboard]
- http://127.0.0.1:7756
+```mermaid
+flowchart TD
+    A[Your RAG code<br/>unchanged] --> B[VectorLens Interceptors]
+    B --> C[Session Bus<br/>in-process event stream]
+    C --> D[Attribution Pipeline]
+    D --> E[FastAPI Server]
+    E --> F[React Dashboard<br/>localhost:7756]
+
+    B -.->|patches| G[OpenAI / Anthropic / Gemini]
+    B -.->|patches| H[ChromaDB / Pinecone / FAISS<br/>Weaviate / pgvector / LangChain]
 ```
 
 **The flow**:
@@ -304,7 +295,7 @@ result = my_pgvector_search("What is quantum computing?")
 
 ### Session Sidebar (Left)
 - **Live Session** (green dot): Current active session with real-time event updates
-- **Session History** (📋): Previously recorded sessions, cached in localStorage, survive server restarts
+- **Session History**: Previously recorded sessions, cached in localStorage, survive server restarts
 - Click any session to view its attribution results
 
 ### Groundedness Meter (Top)
@@ -333,11 +324,7 @@ result = my_pgvector_search("What is quantum computing?")
 
 VectorLens captures streaming responses (`stream=True`). SSE chunks are intercepted at the httpx transport layer, and the full text is reconstructed after the stream completes.
 
-**Works with**:
-- OpenAI (streaming)
-- Anthropic (streaming)
-- Google Gemini (streaming)
-- Mistral (streaming)
+**Works with**: OpenAI · Anthropic · Google Gemini · Mistral
 
 **Note**: Streaming responses estimate completion tokens from word count (exact counts unavailable in SSE chunks).
 
@@ -394,13 +381,6 @@ url = vectorlens.serve(
 - Opens browser if `open_browser=True`
 - Logs warning if already running
 
-**Example**:
-```python
-import vectorlens
-url = vectorlens.serve(port=7756, open_browser=True)
-print(f"Dashboard: {url}")
-```
-
 ### `vectorlens.new_session()`
 
 Start a fresh tracing session. Useful for isolating test runs.
@@ -409,25 +389,7 @@ Start a fresh tracing session. Useful for isolating test runs.
 session_id = vectorlens.new_session() -> str
 ```
 
-**Returns**: New session ID (UUID string)
-
-**Behavior**:
-- Creates blank Session object
-- Sets it as active session (all new events go here)
-- Previous session remains accessible in history
-
-**Example**:
-```python
-# Test 1
-sess1 = vectorlens.new_session()
-# Run first test...
-
-# Test 2
-sess2 = vectorlens.new_session()
-# Run second test...
-
-# Both visible in dashboard history
-```
+**Returns**: New session ID (UUID string). Sets it as active session; previous session remains accessible in history.
 
 ### `vectorlens.stop()`
 
@@ -437,19 +399,7 @@ Shutdown the dashboard and uninstall all interceptors.
 vectorlens.stop() -> None
 ```
 
-**Behavior**:
-- Stops FastAPI server
-- Uninstalls all monkey-patches
-- Restores original client methods
-
-**Example**:
-```python
-try:
-    vectorlens.serve()
-    # ... run RAG code ...
-finally:
-    vectorlens.stop()  # Clean shutdown
-```
+Stops FastAPI server, uninstalls all monkey-patches, and restores original client methods.
 
 ### `vectorlens.get_session_url()`
 
@@ -461,22 +411,11 @@ url = vectorlens.get_session_url(
 ) -> str
 ```
 
-**Returns**: Dashboard URL for the session
-
-**Example**:
-```python
-sess_id = vectorlens.new_session()
-url = vectorlens.get_session_url(sess_id)
-print(f"View session: {url}")
-```
-
 ---
 
 ## How Attribution Works
 
 ### Hallucination Detection (Sentence-Level)
-
-VectorLens detects hallucinations by comparing semantic similarity:
 
 **Algorithm**:
 1. Split LLM output into sentences
@@ -486,12 +425,9 @@ VectorLens detects hallucinations by comparing semantic similarity:
 5. **Detect as hallucinated** if `max(similarities) < 0.4`
 6. For grounded sentences, record top-3 most similar chunks as attribution weights
 
-**Threshold Justification**: 0.4 cosine similarity is conservative:
-- Avoids false positives (marking correct sentences as hallucinated)
-- Works well empirically with sentence-transformers' semantic space
-- Tuned on common RAG failure cases
+**Threshold Justification**: 0.4 cosine similarity avoids false positives and works well empirically with sentence-transformers' semantic space.
 
-**Conditional Attribution**: Deep attribution (perturbation or attention rollout) only runs when hallucinations detected. Grounded responses skip expensive analysis (~50ms vs ~500ms savings).
+**Conditional Attribution**: Deep attribution (perturbation or attention rollout) only runs when hallucinations are detected. Grounded responses skip expensive analysis (~50ms vs ~500ms savings).
 
 **Attribution Methods**:
 - **LIME perturbation** (API models): K=7 random binary masks over chunks. Ridge regression fits mask vectors to output similarity scores. Cost: exactly 7 LLM calls regardless of chunk count.
@@ -592,14 +528,6 @@ python -m pytest tests/ -m integration
 - Tests actual hallucination detection
 - Good for pre-release validation
 
-### Specific Modules
-
-```bash
-python -m pytest tests/test_detection.py -v
-python -m pytest tests/test_attribution.py -v
-python -m pytest tests/test_interceptors/ -v
-```
-
 ### With Coverage
 
 ```bash
@@ -653,11 +581,7 @@ vectorlens.serve()
 - **Dashboard**: WebSocket updates ~100ms latency
 - **Memory**: ~300MB for model + session data (in-memory)
 
-**For High-Throughput Systems**:
-- Batch embedding calls together
-- Sample (detect only 1-in-N requests)
-- Disable perturbation attribution
-- Consider streaming responses
+**For High-Throughput Systems**: batch embedding calls, sample (detect only 1-in-N requests), disable perturbation attribution, consider streaming responses.
 
 ---
 
@@ -674,13 +598,7 @@ from vectorlens.types import LLMRequestEvent, LLMResponseEvent
 import functools
 
 class MyProviderInterceptor(BaseInterceptor):
-    def __init__(self):
-        self._installed = False
-        self._original_create = None
-
     def install(self):
-        if self._installed:
-            return
         try:
             import myprovider
             from myprovider import Client
@@ -702,43 +620,27 @@ class MyProviderInterceptor(BaseInterceptor):
             pass
         self._installed = False
 
-    def is_installed(self):
-        return self._installed
-
     def _wrap_create(self, original):
         @functools.wraps(original)
         def wrapper(self_, **kwargs):
-            model = kwargs.get("model", "")
-            messages = kwargs.get("messages", [])
-
-            # Record request
             request_event = LLMRequestEvent(
                 provider="myprovider",
-                model=model,
-                messages=messages,
+                model=kwargs.get("model", ""),
+                messages=kwargs.get("messages", []),
             )
             bus.record_llm_request(request_event)
 
-            # Call original
             start = time.time()
             response = original(self_, **kwargs)
             latency_ms = (time.time() - start) * 1000
 
-            # Extract output and token counts
-            output_text = extract_text_from_response(response)
-            prompt_tokens = extract_prompt_tokens(response)
-            completion_tokens = extract_completion_tokens(response)
-
-            # Record response
-            response_event = LLMResponseEvent(
+            bus.record_llm_response(LLMResponseEvent(
                 request_id=request_event.id,
-                output_text=output_text,
+                output_text=extract_text_from_response(response),
                 latency_ms=latency_ms,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-            )
-            bus.record_llm_response(response_event)
-
+                prompt_tokens=extract_prompt_tokens(response),
+                completion_tokens=extract_completion_tokens(response),
+            ))
             return response
         return wrapper
 ```
@@ -747,112 +649,31 @@ Register in `vectorlens/interceptors/__init__.py`:
 
 ```python
 from vectorlens.interceptors.myprovider_patch import MyProviderInterceptor
-
 _INTERCEPTORS["myprovider"] = MyProviderInterceptor()
 ```
-
-Test:
-```bash
-python -c "from vectorlens.interceptors import install_all; print(install_all())"
-```
-
-### Adding a New Vector DB
-
-Same pattern as LLM providers. See `vectorlens/interceptors/chroma_patch.py` for reference.
-
-Key differences:
-- Patch a `query()` or `search()` method
-- Extract `query_text`, `results` (list of chunks)
-- Create `VectorQueryEvent` with `db_type`, `collection`, `results` list
-
-### Changing the Detection Algorithm
-
-Edit `vectorlens/detection/hallucination.py`. Keep the same interface:
-
-```python
-class HallucinationDetector:
-    def detect(
-        self,
-        output_text: str,
-        chunks: list[RetrievedChunk],
-    ) -> list[OutputToken]:
-        # Your implementation
-        # Return list of OutputToken with is_hallucinated and chunk_attributions set
-        pass
-```
-
-Tests in `tests/test_detection.py`.
 
 ---
 
 ## Troubleshooting
 
-### "Port 7756 already in use"
-
+**Port 7756 already in use**
 ```bash
 lsof -i :7756
 kill -9 <PID>
 ```
 
-### Dashboard shows "No sessions"
+**Dashboard shows "No sessions"** — ensure `vectorlens.serve()` is called **before** your RAG code.
 
-Ensure `vectorlens.serve()` is called **before** your RAG code:
-
-```python
-import vectorlens
-vectorlens.serve()  # FIRST
-
-# Then your RAG code
-results = collection.query(...)
-```
-
-### Slow detection (CPU at 100%)
-
-First use loads the sentence-transformers model (~5s, one-time). Preload to avoid blocking:
-
+**Slow detection (CPU at 100%)** — first use loads the sentence-transformers model (~5s, one-time). Preload to avoid blocking:
 ```python
 from vectorlens.detection.hallucination import _get_model
 _get_model()  # Preload in main process
-
 vectorlens.serve()
 ```
 
-### "Sentence-transformers model not downloaded"
+**macOS M1/M2 "Process freezes"** — MPS + multiprocessing deadlock. Warm the model first (see macOS + MPS section above).
 
-VectorLens auto-downloads on first use (100MB). Pre-download offline:
-
-```bash
-python -c "from sentence_transformers import SentenceTransformer; \
-    SentenceTransformer('all-MiniLM-L6-v2')"
-```
-
-### macOS M1/M2 "Process freezes"
-
-MPS + multiprocessing deadlock. Warm the model first:
-
-```python
-from sentence_transformers import SentenceTransformer
-model = SentenceTransformer("all-MiniLM-L6-v2")
-model.eval()  # Load to main process
-
-vectorlens.serve()
-```
-
-### Tests fail with "No module named sentence_transformers"
-
-Install with integration tests:
-
-```bash
-pip install "vectorlens[all]"
-```
-
-### "Interceptors not installed" warning
-
-Some interceptors fail if their libraries aren't installed. This is expected. Install providers you need:
-
-```bash
-pip install "vectorlens[openai,chromadb]"
-```
+**"Interceptors not installed" warning** — some interceptors fail if their libraries aren't installed. Install what you need: `pip install "vectorlens[openai,chromadb]"`
 
 ---
 
@@ -863,13 +684,13 @@ pip install "vectorlens[openai,chromadb]"
 - [ ] v0.3: SQLite persistence, GitHub Actions plugin, multi-project views
 - [ ] v1.0: MCP server, plugin system, multimodal RAG support
 
-See [CHANGELOG.md](CHANGELOG.md) for version history and [CLAUDE.md](CLAUDE.md) for development notes.
+See [CHANGELOG.md](CHANGELOG.md) for version history.
 
 ---
 
 ## Contributing
 
-Contributions welcome! For detailed development setup, see [CLAUDE.md](CLAUDE.md).
+Contributions welcome! For detailed development setup, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 **Quick start**:
 
@@ -882,16 +703,9 @@ python -m pytest tests/ -m "not integration"
 
 # Build dashboard
 cd dashboard && npm install && npm run build
-cd .. && npm run dev  # Parallel with pytest
 ```
 
 **Good first issues**: See [issues labeled "good first issue"](https://github.com/Gustav-Proxi/vectorlens/issues?q=label%3A%22good+first+issue%22).
-
----
-
-## License
-
-MIT License. See [LICENSE](LICENSE) for full text.
 
 ---
 
@@ -899,6 +713,4 @@ MIT License. See [LICENSE](LICENSE) for full text.
 
 **Found a bug?** Open an [issue on GitHub](https://github.com/Gustav-Proxi/vectorlens/issues).
 
-**Have a question?** Check [CLAUDE.md](CLAUDE.md) for architecture details and gotchas.
-
-**Want to discuss?** Start a [discussion](https://github.com/Gustav-Proxi/vectorlens/discussions).
+**Have a question?** Start a [discussion](https://github.com/Gustav-Proxi/vectorlens/discussions).
