@@ -24,7 +24,7 @@ jobs:
           python-version: ${{ matrix.python-version }}
 
       - name: Install dependencies
-        run: pip install -e ".[openai,anthropic,chromadb]" pytest sentence-transformers
+        run: pip install -e ".[openai,anthropic,chromadb]" pytest pytest-asyncio sentence-transformers
 
       - name: Run unit tests
         run: python -m pytest tests/ -m "not integration" -v --tb=short
@@ -49,7 +49,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install dependencies
-        run: pip install -e ".[all]" pytest
+        run: pip install -e ".[all]" pytest pytest-asyncio
 
       - name: Run integration tests
         run: python -m pytest tests/ -m integration -v --tb=short
